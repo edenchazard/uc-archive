@@ -1,0 +1,11 @@
+:80 {
+	root * /var/www/public
+
+	header {
+		X-Frame-Options SAMEORIGIN
+		X-Content-Type-Options nosniff
+	}
+
+	php_fastcgi 127.0.0.1:9000
+	file_server
+}

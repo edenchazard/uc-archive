@@ -1,5 +1,6 @@
 # grab composer 🎶
 FROM composer:latest AS composer
+FROM caddy:2-alpine AS caddy
 
 FROM node:26-alpine AS node
 WORKDIR /var/www
@@ -12,11 +13,13 @@ RUN [ "npm", "run", "build" ]
 
 FROM php:8.6.0-fpm-alpine AS base
 WORKDIR /var/www
-RUN apk update && apk add curl-dev oniguruma-dev libxml2-dev icu-dev sqlite-dev libatomic
+RUN apk update && apk add curl-dev oniguruma-dev libxml2-dev icu-dev sqlite-dev libatomic libcap
 RUN docker-php-ext-install intl mbstring
 
 FROM base AS production
 COPY --from=composer /usr/bin/composer /usr/bin/composer
+COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
+RUN setcap cap_net_bind_service=+ep /usr/bin/caddy
 COPY app ./app
 COPY bootstrap ./bootstrap
 COPY config ./config
@@ -52,3 +55,4 @@ RUN chmod -R 770 storage bootstrap \
   && php artisan migrate --seed --force
 
 USER www-data
+CMD ["sh", "-c", "php-fpm -D && exec caddy run --config /etc/caddy/Caddyfile"]

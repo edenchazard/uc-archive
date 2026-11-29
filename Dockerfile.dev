@@ -1,15 +1,18 @@
 # grab composer 🎶
 FROM composer:latest AS composer
+FROM caddy:2-alpine AS caddy
 
 FROM node:26-alpine AS node
 
 FROM php:8.6.0-fpm-alpine AS base
 WORKDIR /var/www
-RUN apk update && apk add curl-dev oniguruma-dev libxml2-dev icu-dev sqlite-dev libatomic
+RUN apk update && apk add curl-dev oniguruma-dev libxml2-dev icu-dev sqlite-dev libatomic libcap
 RUN docker-php-ext-install intl mbstring
 
 FROM base AS dev
 COPY --from=composer --chown=www-data:www-data /usr/bin/composer /usr/bin/composer
+COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
+RUN setcap cap_net_bind_service=+ep /usr/bin/caddy
 COPY --from=node --chown=www-data:www-data /usr/local/bin/node /usr/local/bin/node
 COPY --from=node --chown=www-data:www-data /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
@@ -38,3 +41,5 @@ RUN mkdir -p /var/www/storage/logs \
   && chown -R www-data:www-data .
 
 USER www-data
+EXPOSE 80
+CMD ["sh", "-c", "php-fpm -D && exec caddy run --config /etc/caddy/Caddyfile"]

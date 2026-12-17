@@ -11,7 +11,7 @@ COPY package.json package-lock.json ./
 RUN [ "npm", "ci" ]
 RUN [ "npm", "run", "build" ]
 
-FROM php:8.6.0-fpm-alpine AS base
+FROM php:8.6.1-fpm-alpine AS base
 WORKDIR /var/www
 RUN apk update && apk add curl-dev oniguruma-dev libxml2-dev icu-dev sqlite-dev libatomic libcap
 RUN docker-php-ext-install intl mbstring
